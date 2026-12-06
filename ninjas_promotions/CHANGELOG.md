@@ -2,8 +2,7 @@
 
 ## 0.1.7
 
-- Nova categoria Pyrex com 21 fotos e descricoes copiadas da conversa de WhatsApp, sem precos.
-- Em vez de comprar na loja, os produtos Pyrex indicam Telefonar Pyrex.
+- Add category Pyrex.
 
 ## 0.1.6
 
