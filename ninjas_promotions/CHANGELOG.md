@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7
+
+- Nova categoria Pyrex com 21 fotos e descricoes copiadas da conversa de WhatsApp, sem precos.
+- Em vez de comprar na loja, os produtos Pyrex indicam Telefonar Pyrex.
+
 ## 0.1.6
 
 - Pesquisar o catalogo completo da fonte em Todas as categorias, em vez de apenas os produtos recentes carregados.

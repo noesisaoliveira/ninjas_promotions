@@ -18,6 +18,7 @@ export const CATEGORIES = [
   ['auto-moto', 'Auto e Moto', 'car'],
   ['bricolage', 'Bricolage', 'hammer'],
   ['presentes', 'Presentes', 'gift'],
+  ['pyrex', 'Pyrex', 'store'],
 ].map(([id, label, icon]) => ({ id, label, icon }));
 const clean = (text) => text.replace(/\s+/g, ' ').trim();
 export const money = (text) => Number(text.replace(/[^\d,]/g, '').replace(',', '.'));

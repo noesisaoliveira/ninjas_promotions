@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { CATEGORIES, SORTS, SOURCE } from './source.js';
 import { PromotionsRepository } from './repository.js';
+import { PYREX_FILES } from './pyrex.js';
 
 export async function createApp({ repository = new PromotionsRepository(), ingressOnly = false, fetcher = fetch, logger = false } = {}) {
   const app = Fastify({ logger, bodyLimit: 1024 });
@@ -27,8 +28,13 @@ export async function createApp({ repository = new PromotionsRepository(), ingre
   for (const [route, [file, contentType]] of Object.entries(files)) {
     app.get(route, async (_, reply) => reply.type(contentType).send(await readFile(new URL(`../${file}`, import.meta.url))));
   }
+  app.get('/pyrex/:file', async (request, reply) => {
+    if (!PYREX_FILES.has(request.params.file)) return reply.code(404).send({ error: 'Not found' });
+    return reply.type('image/jpeg').header('Cache-Control', 'private, max-age=3600')
+      .send(await readFile(new URL(`../public/pyrex/${request.params.file}`, import.meta.url)));
+  });
   app.get('/health', async () => ({ status: 'ok', name: 'Ninjas Promotions' }));
-  app.get('/api/meta', async () => ({ categories: CATEGORIES, sorts: SORTS, version: '0.1.6' }));
+  app.get('/api/meta', async () => ({ categories: CATEGORIES, sorts: SORTS, version: '0.1.7' }));
   app.get('/api/promotions', {
     schema: { querystring: {
       type: 'object', additionalProperties: false,

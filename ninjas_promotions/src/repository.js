@@ -1,5 +1,6 @@
 import { CATEGORIES, SOURCE, parsePromotions, parsePurchaseLink } from './source.js';
 import { normalizeSearch } from '../public/order.js';
+import { PYREX_PRODUCTS } from './pyrex.js';
 
 export class PromotionsRepository {
   constructor({ fetcher = fetch, now = Date.now, ttl = 300000 } = {}) {
@@ -18,6 +19,12 @@ export class PromotionsRepository {
       throw Object.assign(new Error('Invalid search query'), { statusCode: 400 });
     }
     query = query.trim();
+    if (category === 'pyrex') {
+      return {
+        products: page === 1 ? PYREX_PRODUCTS : [], total: PYREX_PRODUCTS.length, category, page, query,
+        hasMore: false, fetchedAt: new Date(this.now()).toISOString(), stale: false,
+      };
+    }
     const compactQuery = normalizeSearch(query).replace(/ /g, '');
     if (compactQuery === 'onlysons' || compactQuery === 'sonsonly') query = 'only sons';
     const key = `${category}:${page}${query ? `:q=${encodeURIComponent(query)}` : ''}`;

@@ -35,7 +35,7 @@ test('API rejects invalid parameters and image proxy SSRF/traversal', async cont
   for (const path of ['/api/promotions?category=evil', '/api/promotions?page=-1', '/api/promotions?page=1.5', '/api/image?path=https://example.com', '/api/image?path=/api/images/../../secret']) {
     assert.equal((await app.inject(path)).statusCode, 400);
   }
-  assert.equal((await app.inject('/api/meta')).json().categories.length, 14);
+  assert.equal((await app.inject('/api/meta')).json().categories.length, 15);
 });
 
 test('Ingress requires actual proxy address, never a spoofed header', async context => {
@@ -183,6 +183,28 @@ test('global search preserves known joined and reordered Only & Sons queries', a
     await repository.get('promocoes', 1, query);
   }
   assert.equal(requests, 1);
+});
+
+test('Pyrex category is served locally without prices or source requests', async context => {
+  let requests = 0;
+  const repository = new PromotionsRepository({ fetcher: async () => { requests++; return new Response(html); } });
+  const app = await createApp({ repository });
+  context.after(() => app.close());
+  const result = (await app.inject('/api/promotions?category=pyrex')).json();
+  assert.equal(result.total, 21);
+  assert.equal(result.products.length, 21);
+  assert.equal(result.hasMore, false);
+  assert.ok(result.products.every(product => product.local && product.price === null && product.title));
+  assert.equal(result.products.find(product => product.id === 'pyrex-370').title, 'Parka homem boss');
+  assert.deepEqual((await app.inject('/api/promotions?category=pyrex&page=2')).json().products, []);
+  const image = await app.inject(`/${result.products[0].image}`);
+  assert.equal(image.statusCode, 200);
+  assert.equal(image.headers['content-type'], 'image/jpeg');
+  for (const path of ['/pyrex/..%2Fpackage.json', '/pyrex/missing.jpg', '/pyrex/%2e%2e%2f%2e%2e%2fpackage.json']) {
+    assert.equal((await app.inject(path)).statusCode, 404, path);
+  }
+  assert.equal((await app.inject('/api/promotions?category=pyrex&q=boss')).statusCode, 400);
+  assert.equal(requests, 0);
 });
 
 test('Amazon expansion bounds loops and leaves other stores unchanged', async () => {

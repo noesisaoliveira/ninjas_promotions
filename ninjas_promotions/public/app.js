@@ -9,7 +9,7 @@ const icons = () => globalThis.lucide?.createIcons();
 let saved = [];
 try {
   const stored = JSON.parse(localStorage.getItem('ninjas.saved.v1') || '[]');
-  if (Array.isArray(stored)) saved = stored.filter(product => product && typeof product.id === 'string' && typeof product.title === 'string' && Number.isFinite(product.price)).slice(0, 500);
+  if (Array.isArray(stored)) saved = stored.filter(product => product && typeof product.id === 'string' && typeof product.title === 'string' && (product.price === null || Number.isFinite(product.price))).slice(0, 500);
 } catch {}
 const state = { products: [], meta: { categories: [], sorts: [] }, category: 'promocoes', query: '', page: 0, total: 0, hasMore: false, loading: false, favorites: false, stale: false, fetchedAt: null, error: '', view: 'grid' };
 let controller;
@@ -77,20 +77,23 @@ function filteredProducts() {
 }
 
 function imageUrl(product) {
+  if (product.local && typeof product.image === 'string') return `./${product.image}`;
   return product.image ? `./api/image?path=${encodeURIComponent(product.image)}` : './icon.png';
 }
 
 function renderCard(product) {
   const isSaved = saved.some(item => item.id === product.id);
+  const priced = Number.isFinite(product.price);
+  const [actionIcon, actionLabel] = product.local ? ['phone', 'Telefonar Pyrex'] : ['arrow-up-right', 'Comprar na loja'];
   return `<article class="product" data-id="${escape(product.id)}">
     ${product.discount ? `<span class="discount">-${escape(product.discount)}%</span>` : ''}
     <button class="icon-button save-button ${isSaved ? 'saved' : ''}" data-save="${escape(product.id)}" title="${isSaved ? 'Remover dos guardados' : 'Guardar produto'}" aria-label="${isSaved ? 'Remover dos guardados' : 'Guardar produto'}: ${escape(product.title)}" aria-pressed="${isSaved}">${icon('bookmark')}</button>
-    <button class="product-media" data-details="${escape(product.id)}" aria-label="Comprar na loja: ${escape(product.title)}"><img src="${escape(imageUrl(product))}" alt="${escape(product.title)}" loading="lazy" width="200" height="160"></button>
+    <button class="product-media" data-details="${escape(product.id)}" aria-label="${product.local ? 'Ver detalhes' : 'Comprar na loja'}: ${escape(product.title)}"><img src="${escape(imageUrl(product))}" alt="${escape(product.title)}" loading="lazy" width="200" height="160"></button>
     <div class="product-body"><h2 class="product-title" title="${escape(product.title)}"><button class="title-button" data-details="${escape(product.id)}">${escape(product.title)}</button></h2>
-    <div class="price-row"><span class="price">${escape(currency(product.price))}</span>${product.originalPrice ? `<del class="original">${escape(currency(product.originalPrice))}</del>` : ''}</div>
-    <p class="saving">${product.saving > 0 ? `Poupa ${escape(currency(product.saving))}` : ''}</p>
+    ${priced ? `<div class="price-row"><span class="price">${escape(currency(product.price))}</span>${product.originalPrice ? `<del class="original">${escape(currency(product.originalPrice))}</del>` : ''}</div>
+    <p class="saving">${product.saving > 0 ? `Poupa ${escape(currency(product.saving))}` : ''}</p>` : ''}
     ${product.expired ? '<span class="tag-label expired-label">Expirado</span>' : product.tags?.length ? `<span class="tag-label">${escape(product.tags[0])}</span>` : ''}
-    <div class="product-footer"><span class="activity">${escape(product.activity)}</span><div class="product-actions"><button class="icon-button" data-details="${escape(product.id)}" title="Ver detalhes" aria-label="Ver detalhes: ${escape(product.title)}">${icon('scan-eye')}</button><button class="icon-button" data-details="${escape(product.id)}" title="Comprar na loja" aria-label="Comprar na loja: ${escape(product.title)}">${icon('arrow-up-right')}</button></div></div></div>
+    <div class="product-footer"><span class="activity">${escape(product.activity)}</span><div class="product-actions"><button class="icon-button" data-details="${escape(product.id)}" title="Ver detalhes" aria-label="Ver detalhes: ${escape(product.title)}">${icon('scan-eye')}</button><button class="icon-button" data-details="${escape(product.id)}" title="${actionLabel}" aria-label="${actionLabel}: ${escape(product.title)}">${icon(actionIcon)}</button></div></div></div>
   </article>`;
 }
 
@@ -213,6 +216,13 @@ async function showDetails(id) {
   purchaseController?.abort();
   const current = new AbortController();
   purchaseController = current;
+  if (product.local) {
+    element('details-content').innerHTML = `<img class="detail-image" src="${escape(imageUrl(product))}" alt="${escape(product.title)}"><h2 class="detail-title" id="detail-title">${escape(product.title)}</h2><p class="phone-note">${icon('phone')}Telefonar Pyrex</p>`;
+    element('details').setAttribute('aria-labelledby', 'detail-title');
+    if (!element('details').open) element('details').showModal();
+    icons();
+    return;
+  }
   element('details-content').innerHTML = `<img class="detail-image" src="${escape(imageUrl(product))}" alt="${escape(product.title)}"><h2 class="detail-title" id="detail-title">${escape(product.title)}</h2><div class="price-row"><span class="price">${escape(currency(product.price))}</span>${product.originalPrice ? `<del class="original">${escape(currency(product.originalPrice))}</del>` : ''}</div><p class="detail-description">${escape(product.description)}</p>${product.tags?.length ? `<p class="detail-description">${product.tags.map(escape).join(' / ')}</p>` : ''}<p class="detail-note">${escape(product.activity)}${product.expired ? ' / Expirado' : ''}</p><div id="purchase-action" class="purchase-action" aria-live="polite" aria-busy="true"><button class="primary-button" disabled>${icon('loader-circle')}A preparar compra...</button></div><p class="detail-note">Confirme o pre\u00e7o final, portes e condi\u00e7\u00f5es na loja. Podem existir cup\u00f5es ou requisitos de compra.</p>`;
   element('details').setAttribute('aria-labelledby', 'detail-title');
   if (!element('details').open) element('details').showModal();

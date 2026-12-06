@@ -30,6 +30,12 @@ test('Home Assistant metadata and assets agree with the application', async cont
   assert.equal(icon.readUInt32BE(20), 128);
 });
 
+test('Pyrex products show a phone call-to-action instead of a store link', async () => {
+  const script = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.ok(script.includes('Telefonar Pyrex'));
+  assert.ok(script.includes('if (product.local) {'));
+});
+
 test('purchase UI resolves inside Ingress instead of opening a protected route in a new window', async () => {
   const script = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.ok(script.includes('./api/purchase-link?'));
